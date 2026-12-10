@@ -1,6 +1,6 @@
 ---
 name: schedule-refresh
-description: Set up a daily scheduled Claude task that refreshes a CEO scorecard Google Sheet before the owner starts work. Use when someone asks to automate, schedule or run their scorecard or dashboard refresh every day.
+description: Set up a scheduled Claude task that refreshes an executive scorecard Google Sheet before the working day starts. Use when someone asks to automate, schedule or run their scorecard or dashboard refresh every day.
 ---
 
 # Schedule the daily refresh
