@@ -1,49 +1,61 @@
-# CEO Dashboard Builder
+# Executive Dashboard Builder
 
-Turn the numbers scattered across your sales, bookkeeping, email, social and ad tools into one scorecard that Claude keeps up to date every morning.
+A repeatable process, run by Claude, for giving leadership one trusted view of the business. It works for a founder with three tools and for an enterprise with many business units: the steps are the same, only the number of metrics, owners and approvals changes.
 
-This plugin gives Claude four skills:
+The dashboard is a Google Sheets scorecard that a scheduled Claude task refreshes from the systems you have already connected to Claude (finance, sales, CRM, marketing, product, support). Every number has a written definition, an owner and one source of truth. A weekly review turns it into the summary your leadership meeting reads, and an optional private web page shows it behind your company sign-in.
 
-| Skill | What it does | Where it runs |
+## The process
+
+| Step | Skill | Output |
 | --- | --- | --- |
-| `setup-scorecard` | Interviews you about your business lines and goals, then creates a Google Sheet scorecard with fixed tabs (Scorecard, Lines, Actions, Trends, Freshness, Connections, Run log, About) and starter rules. | Chat, Cowork, Claude Code |
-| `refresh-scorecard` | Pulls the latest numbers through your connectors, checks them against each other, and rewrites the scorecard. Follows the rules in the sheet's About tab. | Chat, Cowork, scheduled tasks |
-| `schedule-refresh` | Sets up a daily scheduled task that runs `refresh-scorecard` before you start work. | Chat, Cowork |
-| `build-private-page` | Adds a private `/dashboard` page to your Next.js site with Google sign-in limited to the emails you list. It reads the sheet as the signed-in person and stores nothing. | Claude Code |
+| 1. Plan | `plan-rollout` | A rollout plan: sponsor, audiences, units, a metric catalog with definitions and owners, sources and access approvals, pilot criteria, operating rhythm and governance |
+| 2. Build | `setup-scorecard` | The scorecard spreadsheet: Scorecard, Units, Metrics, Actions, Trends, Freshness, Connections, Run log and About tabs |
+| 3. Verify | `refresh-scorecard` | A first refresh that each metric owner checks against their own system |
+| 4. Automate | `schedule-refresh` | A scheduled task that refreshes the scorecard before the working day |
+| 5. Review | `leadership-review` | The weekly or monthly leadership summary: what moved, what's off track and who owns it, decisions needed, actions |
+| 6. Publish (optional) | `build-private-page` | A private `/dashboard` page on your Next.js site, limited to listed accounts or your Google Workspace domain |
+
+After the pilot, the operating rhythm is: a daily refresh checked by the operator, a weekly review before the leadership meeting, a monthly check of definitions and targets by metric owners, and a quarterly review of which metrics still matter, led by the sponsor.
+
+## Built for how organizations already work
+
+- **Definitions before numbers.** The Metrics tab is the catalog: definition, unit and period, owner, source of truth, target and thresholds. The refresh reports only approved metrics.
+- **Change control without code.** Rules live in the About tab, one per row, with the date and approver. Changing how a number is calculated means adding an approved rule, not editing a prompt or a scheduled task.
+- **Least access.** The refresh reads your systems through the connectors your organization has approved and writes to one spreadsheet. Sharing that spreadsheet with an existing Google group keeps access inside your normal request process.
+- **An audit trail.** Every refresh is recorded in the Run log with its problems; every rule change is recorded in About.
+- **Honest gaps.** When a source fails, the scorecard keeps the last value, marks it stale with the reason, and flags the owner. It never estimates.
+- **Totals only.** The scorecard never holds names, emails or records about individual employees or customers.
 
 ## What you need
 
 - A paid Claude plan with connectors and scheduled tasks.
-- The **Google Drive** connector (to create and write the scorecard sheet).
-- Connectors for the tools you want on the scorecard, for example Stripe, Shopify, Gumroad, your email platform, an analytics aggregator for social and ads, or a bookkeeping sheet in Google Drive.
-- Only for `build-private-page`: a Next.js (App Router) site and a Google Cloud project for sign-in.
+- The Google Drive connector.
+- Connectors for the systems that hold your metrics. Systems without one can feed the scorecard through an export they already make into a spreadsheet.
+- For `build-private-page` only: a Next.js (App Router) site, and a Google Cloud OAuth client (or your identity provider; see that skill).
 
 ## Example prompts
 
-1. "Set up a CEO scorecard for my business. I run a Shopify store, a Gumroad shop and a consulting service."
-2. "Refresh my scorecard now and tell me what changed since yesterday."
-3. "Schedule my scorecard refresh for 6:30 AM every weekday."
-4. "Add a private dashboard page to this Next.js site that only my partner and I can sign in to."
-5. "Add a rule to my scorecard: refunds are subtracted from revenue in the month they happen."
-
-## How it works
-
-The sheet is the contract. Claude writes it, and your page (if you build one) reads it. Tab names and column order are fixed once and never changed. Rules live in the sheet's **About** tab, one plain-English rule per row, and every refresh reads them first, so you change behaviour by adding a row instead of rewriting a prompt or a scheduled task.
-
-When a source fails, the refresh keeps yesterday's value, marks it stale in the **Freshness** tab and says why in the **Run log**. It never estimates a missing number.
+1. "Plan a leadership dashboard rollout for our company: three business units, a weekly exec meeting on Mondays, and finance in NetSuite."
+2. "Set up an executive scorecard from this rollout plan."
+3. "Refresh the scorecard and tell me what changed since yesterday."
+4. "Schedule the scorecard refresh for 6:30 AM on weekdays, Eastern time."
+5. "Write this week's leadership review from the scorecard and draft it as an email to the exec team."
+6. "Add a rule, approved by our CFO: revenue is reported net of refunds in the month the refund happens."
+7. "Add a private dashboard page to this Next.js site for everyone in our Google Workspace domain."
 
 ## Data handling
 
 - The plugin contains instructions and code templates only. It runs no server of its own and sends nothing to Gordon Enterprises or anyone else.
-- Claude reads your tools only through the connectors you have added, and writes only to the one scorecard sheet it creates.
-- The scorecard holds totals only. The skills tell Claude never to write customer names, emails or other personal data into it.
+- Claude reads your systems only through the connectors you have added, and writes only to the scorecard spreadsheet (and, for `leadership-review`, to the document, draft or message you ask for).
+- The scorecard holds totals and counts only; the skills tell Claude never to write personal data about employees or customers into it.
 - The optional private page runs on your own hosting, uses Google's read-only Sheets permission, and keeps the sign-in in an encrypted cookie. It has no database.
 
 ## Troubleshooting
 
 - **The refresh didn't run:** open the scheduled task's last run. If it stopped to ask for permission, allow the Google Drive write tool and the read tools of your data connectors for that task.
-- **A number looks wrong:** check its row in Freshness ("Data as of") and the Run log's Problems column, then add a rule to the About tab.
+- **A number looks wrong:** check its definition in Metrics, its row in Freshness ("Data as of") and the Run log's Problems column. Then ask the metric owner to approve a rule in About.
 - **A connector shows Red in Connections:** reconnect it in Claude's connector settings; the next refresh turns it green.
+- **Page sign-in says the account isn't allowed:** check `DASH_ALLOWED_EMAILS` or `DASH_ALLOWED_DOMAINS`, and that the account is a managed account of that Workspace domain.
 - **Page sign-in fails with `redirect_uri_mismatch`:** the callback URL in Google Cloud must match `https://<your-domain>/api/dashboard/callback` exactly.
 
 ## Support

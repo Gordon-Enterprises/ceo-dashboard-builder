@@ -5,10 +5,10 @@ description: Set up a daily scheduled Claude task that refreshes a CEO scorecard
 
 # Schedule the daily refresh
 
-1. **Confirm a manual run worked.** If `refresh-scorecard` hasn't run successfully at least once for this sheet, run it now and fix any About rules first. A task that fails by hand fails at 7 AM.
-2. **Pick the time.** Ask when the owner usually checks their numbers and their time zone. Schedule about an hour before. Daily, or weekdays only if they prefer.
-3. **Create the scheduled task** in the owner's Claude (the Scheduled page's New task, or the schedule option offered in this conversation), with:
-   - Name: `<Company> scorecard refresh`
+1. **Confirm a manual run worked.** If `refresh-scorecard` hasn't run successfully at least once for this sheet, run it now and have each metric owner check their numbers first. A task that fails by hand fails at 7 AM.
+2. **Pick the time.** Ask when the numbers are first needed (a daily stand-up, the start of the working day) and the organization's time zone. Schedule about an hour before. Daily, or weekdays only.
+3. **Create the scheduled task** in the Claude account of the operator who runs the dashboard (the Scheduled page's New task, or the schedule option offered in this conversation), with:
+   - Name: `<Organization> scorecard refresh`
    - Prompt:
 
      ```
@@ -17,7 +17,7 @@ description: Set up a daily scheduled Claude task that refreshes a CEO scorecard
      anything you can't do in the Run log and carry on.
      ```
    - The connectors the refresh needs: Google Drive plus each data source in the Freshness tab.
-4. **Permissions for unattended runs.** A scheduled run can't stop to ask. Tell the owner which tools to allow for this task: the Google Drive read and write tools, and the read tools of each data connector. Everything else can stay on "ask".
-5. **Tell the owner** the schedule in their time zone, how to run it on demand, and to glance at the Run log for the first week.
+4. **Permissions for unattended runs.** A scheduled run can't stop to ask. Tell the operator which tools to allow for this task: the Google Drive read and write tools, and the read tools of each data connector. Everything else can stay on "ask".
+5. **Tell the operator** the schedule in their time zone, how to run it on demand, and to glance at the Run log for the first week.
 
-Don't create a second task if one already refreshes the same sheet; offer to change the existing one instead.
+Don't create a second task if one already refreshes the same sheet; offer to change the existing one instead. If the rollout plan has a weekly leadership meeting, also offer to schedule `leadership-review` before it.

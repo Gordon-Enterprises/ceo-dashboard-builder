@@ -1,6 +1,6 @@
 ---
 name: build-private-page
-description: Add a private /dashboard page to a Next.js App Router site that shows a CEO scorecard Google Sheet, behind Google sign-in limited to an email allow-list, reading the sheet read-only as the signed-in person with no database. Use in Claude Code when someone asks for a private dashboard page, owner-only page or Google sign-in for their scorecard.
+description: Add a private /dashboard page to a Next.js App Router site that shows an executive scorecard Google Sheet, behind Google sign-in limited to listed emails or the organization's Google Workspace domains, reading the sheet read-only as the signed-in person with no database. Use in Claude Code when someone asks for a private dashboard page, owner-only page or Google sign-in for their scorecard.
 ---
 
 # Build the private dashboard page
@@ -10,10 +10,17 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
 ## How it works (explain this to the owner before you start)
 
 - Sign-in is Google OAuth with PKCE. Scopes: `openid`, `email`, `https://www.googleapis.com/auth/spreadsheets.readonly`.
-- Only verified emails in `DASH_ALLOWED_EMAILS` get a session. The allow-list is checked again on every page load.
+- Only verified accounts get a session: emails listed in `DASH_ALLOWED_EMAILS`, or managed accounts of a Google Workspace domain in `DASH_ALLOWED_DOMAINS` (checked with Google's `hd` claim, never the email's spelling alone). The check runs again on every page load.
+- Who sees the numbers is still decided by the spreadsheet's own sharing, so the organization's existing Google groups and access requests keep working.
 - The Google refresh token lives in an AES-256-GCM encrypted, HttpOnly cookie. No database, no stored copy of the numbers.
 - The sheet is read as the signed-in person, so Google's sharing settings stay the single source of who can see what.
 - The page is `noindex`, `force-dynamic`, and never linked from the site or sitemap.
+
+## Choose the sign-in first
+
+- **Google Workspace organizations:** use this skill as written, with `DASH_ALLOWED_DOMAINS` set to the company domain and the OAuth app set to Internal.
+- **Organizations on Microsoft Entra ID, Okta or another identity provider:** the sign-in pattern is the same (OpenID Connect with PKCE, an allow-list checked on every visit, an encrypted session cookie), but the provider differs. Either adapt the login and callback to the provider's OpenID Connect endpoints and claims (for example a tenant or group claim instead of `hd`), or put `/dashboard` behind the single sign-on the organization already uses for internal apps, such as its hosting platform's SSO protection or an identity-aware proxy. The page still needs read access to the sheet, so keep a Google sign-in step for that, or ask the organization's IT team which approach its policy allows.
+- **Small teams without either:** list individual emails in `DASH_ALLOWED_EMAILS`.
 
 ## Steps
 
@@ -33,8 +40,9 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
    Drop the `src/` prefix if the project doesn't use one.
 3. **Build the views** in `src/app/dashboard/Dashboard.tsx`, replacing the TODO in `page.tsx`:
    - `?view=overview` (default): headline tiles from Scorecard (Value, Change, Status colour), then the top 3 Actions with payoff and timeline.
-   - `?view=<line-slug>`: one tab per Lines row with the same layout filtered to that line.
+   - `?view=<unit-slug>`: one tab per Units row with the same layout filtered to that unit.
    - `?view=trends`: one line chart per Metric from Trends.
+   - `?view=metrics`: the Metrics tab as a glossary (definition, owner, source, target), so every reader sees what each number means.
    - `?view=health`: one row per Connections entry coloured by Status, with How to fix and Fix link.
    - Under every card, "Data as of" from Freshness.
    - Read columns by header name, never by position; show "–" for missing values.
@@ -52,8 +60,9 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
    - `DASH_GOOGLE_CLIENT_ID`, `DASH_GOOGLE_CLIENT_SECRET`
    - `DASH_SESSION_SECRET`: at least 32 random characters, e.g. from `openssl rand -base64 48`
    - `DASH_SHEET_ID`: the scorecard sheet's ID
-   - `DASH_ALLOWED_EMAILS`: comma-separated
-5. Share the scorecard sheet (Viewer) with each allowed person.
+   - `DASH_ALLOWED_EMAILS`: comma-separated individual accounts, and/or
+   - `DASH_ALLOWED_DOMAINS`: comma-separated Google Workspace domains, for example `example.com`
+5. Share the scorecard sheet as Viewer with each allowed person or, better, with a Google group the organization already manages.
 6. Deploy, open `/dashboard`, and sign in.
 
 ## Never

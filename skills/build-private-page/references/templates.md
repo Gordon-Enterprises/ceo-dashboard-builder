@@ -29,6 +29,8 @@ export type DashConfig = {
   clientId: string;
   clientSecret: string;
   allowedEmails: string[];
+  /** Google Workspace domains whose accounts may sign in, e.g. "example.com". */
+  allowedDomains: string[];
   sessionSecret: string;
   sheetId: string;
 };
@@ -39,18 +41,40 @@ export function dashConfig(): DashConfig | null {
   const clientSecret = setting("DASH_GOOGLE_CLIENT_SECRET");
   const sessionSecret = setting("DASH_SESSION_SECRET");
   const sheetId = setting("DASH_SHEET_ID");
-  const allowedEmails = setting("DASH_ALLOWED_EMAILS")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  if (!clientId || !clientSecret || sessionSecret.length < 32 || !sheetId || !allowedEmails.length) {
+  const list = (name: string) =>
+    setting(name)
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+  const allowedEmails = list("DASH_ALLOWED_EMAILS");
+  const allowedDomains = list("DASH_ALLOWED_DOMAINS");
+  if (
+    !clientId ||
+    !clientSecret ||
+    sessionSecret.length < 32 ||
+    !sheetId ||
+    (!allowedEmails.length && !allowedDomains.length)
+  ) {
     return null;
   }
-  return { clientId, clientSecret, allowedEmails, sessionSecret, sheetId };
+  return { clientId, clientSecret, allowedEmails, allowedDomains, sessionSecret, sheetId };
 }
 
-export function isAllowed(config: DashConfig, email: string | undefined | null): boolean {
-  return !!email && config.allowedEmails.includes(email.trim().toLowerCase());
+/**
+ * An account is allowed when its email is listed, or when Google says it is a managed account of
+ * an allowed Google Workspace domain (the ID token's `hd` claim). The email's own domain is never
+ * enough on its own: anyone can make a personal Google account with a work address.
+ */
+export function isAllowed(
+  config: DashConfig,
+  email: string | undefined | null,
+  hostedDomain?: string | null,
+): boolean {
+  if (!email) return false;
+  const e = email.trim().toLowerCase();
+  if (config.allowedEmails.includes(e)) return true;
+  const hd = (hostedDomain ?? "").trim().toLowerCase();
+  return !!hd && config.allowedDomains.includes(hd) && e.endsWith(`@${hd}`);
 }
 
 function key(secret: string): Buffer {
@@ -80,6 +104,8 @@ export function unseal<T>(secret: string, token: string | undefined): T | null {
 
 export type DashSession = {
   email: string;
+  /** Google Workspace domain of the account, from the ID token's `hd` claim, if any. */
+  hd?: string;
   refreshToken: string;
   /** Unix seconds when the session was created. */
   iat: number;
@@ -134,7 +160,12 @@ export function authUrl(config: DashConfig, origin: string, state: string, verif
     prompt: "consent select_account",
     include_granted_scopes: "false",
   });
-  if (config.allowedEmails.length === 1) params.set("login_hint", config.allowedEmails[0]);
+  if (config.allowedEmails.length === 1 && !config.allowedDomains.length) {
+    params.set("login_hint", config.allowedEmails[0]);
+  }
+  // With one allowed Workspace domain, Google's account picker shows only that domain's accounts.
+  // This is a convenience; the real check is isAllowed() in the callback.
+  if (config.allowedDomains.length === 1) params.set("hd", config.allowedDomains[0]);
   return `${AUTH_URL}?${params}`;
 }
 
@@ -199,7 +230,10 @@ export async function exchangeCode(
  * TLS in exchange for our client secret, so (per OpenID Connect Core 3.1.3.7) its signature doesn't
  * need a separate check; we still check the audience, issuer, expiry and that the email is verified.
  */
-export function verifiedEmail(config: DashConfig, idToken: string | undefined): string | null {
+export function verifiedEmail(
+  config: DashConfig,
+  idToken: string | undefined,
+): { email: string; hd: string | null } | null {
   if (!idToken) return null;
   try {
     const payload = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString("utf8"));
@@ -207,7 +241,8 @@ export function verifiedEmail(config: DashConfig, idToken: string | undefined): 
     const audOk = payload.aud === config.clientId;
     const fresh = typeof payload.exp === "number" && payload.exp * 1000 > Date.now();
     if (!issuerOk || !audOk || !fresh || payload.email_verified !== true) return null;
-    return typeof payload.email === "string" ? payload.email : null;
+    if (typeof payload.email !== "string") return null;
+    return { email: payload.email, hd: typeof payload.hd === "string" ? payload.hd : null };
   } catch {
     return null;
   }
@@ -325,16 +360,17 @@ export async function GET(req: NextRequest) {
     return back(req, "signin_failed");
   }
   const { tokens } = exchange;
-  const email = verifiedEmail(config, tokens.id_token);
-  if (!email) {
+  const who = verifiedEmail(config, tokens.id_token);
+  if (!who) {
     console.warn("[dashboard] Google token exchange returned no usable ID token");
     return back(req, "signin_failed");
   }
-  if (!isAllowed(config, email)) return back(req, "denied");
+  if (!isAllowed(config, who.email, who.hd)) return back(req, "denied");
   if (!tokens.refresh_token) return back(req, "no_refresh");
 
   const session: DashSession = {
-    email: email.toLowerCase(),
+    email: who.email.toLowerCase(),
+    hd: who.hd ?? undefined,
     refreshToken: tokens.refresh_token,
     iat: Math.floor(Date.now() / 1000),
   };
@@ -386,7 +422,8 @@ export const metadata: Metadata = {
 // The tabs the scorecard sheet promises (see the setup-scorecard skill). Read columns by header name.
 const RANGES = [
   "Scorecard!A1:I200",
-  "Lines!A1:L50",
+  "Units!A1:L100",
+  "Metrics!A1:K200",
   "Actions!A1:H30",
   "Trends!A1:H5000",
   "Freshness!A1:E50",
@@ -433,7 +470,7 @@ export default async function DashboardPage({
   const session = unseal<DashSession>(config.sessionSecret, (await cookies()).get(SESSION_COOKIE)?.value);
   const now = Math.floor(Date.now() / 1000);
   // The allow-list is checked again on every visit, so removing an email takes effect at once.
-  if (!session || !isAllowed(config, session.email) || now - session.iat > SESSION_MAX_AGE) {
+  if (!session || !isAllowed(config, session.email, session.hd) || now - session.iat > SESSION_MAX_AGE) {
     return <SignIn error={error} />;
   }
 
