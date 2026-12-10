@@ -1,16 +1,20 @@
 # Code templates for build-private-page
 
-Copy each block into the owner's project at the path in its heading, then adapt paths if the project has no `src/` folder. Every value the code needs comes from the host's environment variables, which the owner sets in their hosting dashboard.
+Copy each block into the owner's project at the path in its heading, then adapt paths if the project has no `src/` folder. Every value the code needs comes from a `setting(name)` helper that you write to match how the project already reads its configuration.
 
 ## `src/lib/dash/session.ts`
 
 ```ts
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
+// `setting(name)` returns one of the settings listed in SKILL.md, or "" when it isn't set.
+// Write it in src/lib/dash/settings.ts the way this project already reads its configuration
+// (step 2 of SKILL.md). This template doesn't read configuration itself.
+import { setting } from "./settings";
 
 /**
  * Private dashboard (/dashboard): configuration and encrypted cookies.
  *
- * Only Google accounts listed in DASH_ALLOWED_EMAILS can sign in. Cookies are encrypted and
+ * Only accounts in DASH_ALLOWED_EMAILS, or managed accounts of DASH_ALLOWED_DOMAINS, can sign in. Cookies are encrypted and
  * authenticated with AES-256-GCM using a key derived from DASH_SESSION_SECRET, so their contents
  * (including the Google refresh token) can't be read or changed in the browser.
  */
@@ -19,11 +23,6 @@ export const SESSION_COOKIE = "dash_session";
 export const STATE_COOKIE = "dash_oauth";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 export const STATE_MAX_AGE = 60 * 10; // 10 minutes to finish signing in
-
-/** Reads one setting from the host's environment variables (set in the hosting dashboard). */
-function setting(name: string): string {
-  return process.env[name] ?? "";
-}
 
 export type DashConfig = {
   clientId: string;
@@ -120,7 +119,8 @@ export function randomToken(bytes = 32): string {
 export function cookieOptions(maxAge: number) {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // Browsers accept Secure cookies on http://localhost, so this can stay on in development.
+    secure: true,
     sameSite: "lax" as const,
     path: "/",
     maxAge,
