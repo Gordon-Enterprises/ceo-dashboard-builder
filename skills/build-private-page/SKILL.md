@@ -5,7 +5,7 @@ description: Add a private /dashboard page to a Next.js App Router site that sho
 
 # Build the private dashboard page
 
-This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It reads the scorecard sheet that `setup-scorecard` created. Copy the files from `templates/` in this skill's folder, then build the views.
+This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It reads the scorecard sheet that `setup-scorecard` created. Copy the code from `references/templates.md` in this skill's folder, then build the views.
 
 ## How it works (explain this to the owner before you start)
 
@@ -18,17 +18,17 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
 ## Steps
 
 1. **Check the project.** Confirm Next.js App Router and TypeScript, the `@/` import alias, and that `/dashboard` and `/api/dashboard` are free. If not, adapt the paths and tell the owner.
-2. **Copy the templates:**
+2. **Copy the templates** from `references/templates.md` (one section per file):
 
-   | Template | Destination |
+   | Section | Destination |
    | --- | --- |
-   | `templates/session.ts` | `src/lib/dash/session.ts` |
-   | `templates/google.ts` | `src/lib/dash/google.ts` |
-   | `templates/login-route.ts` | `src/app/api/dashboard/login/route.ts` |
-   | `templates/callback-route.ts` | `src/app/api/dashboard/callback/route.ts` |
-   | `templates/logout-route.ts` | `src/app/api/dashboard/logout/route.ts` |
-   | `templates/page.tsx` | `src/app/dashboard/page.tsx` |
-   | `templates/layout.tsx` | `src/app/dashboard/layout.tsx` (only if the site runs session recording) |
+   | session.ts section | `src/lib/dash/session.ts` |
+   | google.ts section | `src/lib/dash/google.ts` |
+   | login-route.ts section | `src/app/api/dashboard/login/route.ts` |
+   | callback-route.ts section | `src/app/api/dashboard/callback/route.ts` |
+   | logout-route.ts section | `src/app/api/dashboard/logout/route.ts` |
+   | page.tsx section | `src/app/dashboard/page.tsx` |
+   | layout.tsx section | `src/app/dashboard/layout.tsx` (only if the site runs session recording) |
 
    Drop the `src/` prefix if the project doesn't use one.
 3. **Build the views** in `src/app/dashboard/Dashboard.tsx`, replacing the TODO in `page.tsx`:
