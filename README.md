@@ -15,6 +15,19 @@ The dashboard is a Google Sheets scorecard that a scheduled Claude task refreshe
 | 5. Review | `leadership-review` | The weekly or monthly leadership summary: what moved, what's off track and who owns it, decisions needed, actions |
 | 6. Publish (optional) | `build-private-page` | A private `/dashboard` page on your Next.js site, limited to listed accounts or your Google Workspace domain |
 
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/rollout-plan` | Runs the rollout planning process for your organization |
+| `/scorecard-setup` | Creates the scorecard spreadsheet |
+| `/scorecard-refresh` | Refreshes now and summarizes what changed |
+| `/scorecard-schedule` | Schedules the daily refresh (and the weekly review) |
+| `/weekly-review` | Writes the leadership review for a week or month |
+| `/scorecard-rule` | Adds an approved rule to the About tab |
+| `/scorecard-metric` | Proposes a new metric for the catalog |
+| `/scorecard-health` | Reports stale sources, failing connectors and failed refreshes |
+
 After the pilot, the operating rhythm is: a daily refresh checked by the operator, a weekly review before the leadership meeting, a monthly check of definitions and targets by metric owners, and a quarterly review of which metrics still matter, led by the sponsor.
 
 ## Built for how organizations already work
