@@ -75,6 +75,8 @@ After the pilot, the operating rhythm is: a daily refresh checked by the operato
 
 Questions or security reports: rich@gordonholdingsco.com · Privacy policy: https://www.gordon.enterprises/privacy
 
+This plugin is published by Gordon Enterprises, which also helps organizations plan and implement it, including connecting their systems to Claude: https://www.gordon.enterprises/consulting
+
 ## License
 
 MIT. See `LICENSE`.
