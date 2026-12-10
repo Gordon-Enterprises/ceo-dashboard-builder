@@ -1,0 +1,23 @@
+{
+  "name": "gordon-ceo-dashboard",
+  "displayName": "CEO Dashboard Builder by Gordon Enterprises",
+  "version": "0.1.0",
+  "description": "Build a private CEO dashboard: a Google Sheet scorecard that Claude refreshes every morning from your connected sales, bookkeeping, email, social and ad tools, plus an optional private web page with Google sign-in limited to the emails you choose.",
+  "author": {
+    "name": "Gordon Enterprises LLC",
+    "url": "https://www.gordon.enterprises",
+    "email": "rich@gordonholdingsco.com"
+  },
+  "homepage": "https://www.gordon.enterprises",
+  "license": "MIT",
+  "keywords": [
+    "dashboard",
+    "scorecard",
+    "kpi",
+    "google-sheets",
+    "small-business",
+    "reporting",
+    "scheduled-tasks"
+  ],
+  "repository": "https://github.com/Gordon-Enterprises/ceo-dashboard-builder"
+}

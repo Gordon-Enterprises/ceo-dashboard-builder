@@ -1,0 +1,64 @@
+---
+name: build-private-page
+description: Add a private /dashboard page to a Next.js App Router site that shows a CEO scorecard Google Sheet, behind Google sign-in limited to an email allow-list, reading the sheet read-only as the signed-in person with no database. Use in Claude Code when someone asks for a private dashboard page, owner-only page or Google sign-in for their scorecard.
+---
+
+# Build the private dashboard page
+
+This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It reads the scorecard sheet that `setup-scorecard` created. Copy the files from `templates/` in this skill's folder, then build the views.
+
+## How it works (explain this to the owner before you start)
+
+- Sign-in is Google OAuth with PKCE. Scopes: `openid`, `email`, `https://www.googleapis.com/auth/spreadsheets.readonly`.
+- Only verified emails in `DASH_ALLOWED_EMAILS` get a session. The allow-list is checked again on every page load.
+- The Google refresh token lives in an AES-256-GCM encrypted, HttpOnly cookie. No database, no stored copy of the numbers.
+- The sheet is read as the signed-in person, so Google's sharing settings stay the single source of who can see what.
+- The page is `noindex`, `force-dynamic`, and never linked from the site or sitemap.
+
+## Steps
+
+1. **Check the project.** Confirm Next.js App Router and TypeScript, the `@/` import alias, and that `/dashboard` and `/api/dashboard` are free. If not, adapt the paths and tell the owner.
+2. **Copy the templates:**
+
+   | Template | Destination |
+   | --- | --- |
+   | `templates/session.ts` | `src/lib/dash/session.ts` |
+   | `templates/google.ts` | `src/lib/dash/google.ts` |
+   | `templates/login-route.ts` | `src/app/api/dashboard/login/route.ts` |
+   | `templates/callback-route.ts` | `src/app/api/dashboard/callback/route.ts` |
+   | `templates/logout-route.ts` | `src/app/api/dashboard/logout/route.ts` |
+   | `templates/page.tsx` | `src/app/dashboard/page.tsx` |
+   | `templates/layout.tsx` | `src/app/dashboard/layout.tsx` (only if the site runs session recording) |
+
+   Drop the `src/` prefix if the project doesn't use one.
+3. **Build the views** in `src/app/dashboard/Dashboard.tsx`, replacing the TODO in `page.tsx`:
+   - `?view=overview` (default): headline tiles from Scorecard (Value, Change, Status colour), then the top 3 Actions with payoff and timeline.
+   - `?view=<line-slug>`: one tab per Lines row with the same layout filtered to that line.
+   - `?view=trends`: one line chart per Metric from Trends.
+   - `?view=health`: one row per Connections entry coloured by Status, with How to fix and Fix link.
+   - Under every card, "Data as of" from Freshness.
+   - Read columns by header name, never by position; show "–" for missing values.
+   - Server-rendered, mobile first, using the project's existing styling. Add a chart library only if the project has none.
+4. **Exclude `/dashboard`** from the sitemap, from `robots` allow rules, and from analytics or session recording.
+5. **Add unit tests** for the sheet parsing and for `isAllowed`, `seal` and `unseal` using the project's test runner.
+6. **Run** the type check, lint and tests.
+
+## What the owner has to do (list these at the end, in order)
+
+1. Google Cloud Console: create a project, enable the Google Sheets API.
+2. OAuth consent screen: **Internal** on Google Workspace. On a personal Gmail account it must be **External**; add themselves as a test user. In Testing status Google ends sign-ins after 7 days, so either sign in weekly or set the app to In production and accept the "unverified app" screen for their own use.
+3. Create a Web application OAuth client with the redirect URI `https://<their-domain>/api/dashboard/callback` (and `http://localhost:3000/api/dashboard/callback` for local testing).
+4. Set these environment variables in their host. Never put values in code or chat:
+   - `DASH_GOOGLE_CLIENT_ID`, `DASH_GOOGLE_CLIENT_SECRET`
+   - `DASH_SESSION_SECRET`: at least 32 random characters, e.g. from `openssl rand -base64 48`
+   - `DASH_SHEET_ID`: the scorecard sheet's ID
+   - `DASH_ALLOWED_EMAILS`: comma-separated
+5. Share the scorecard sheet (Viewer) with each allowed person.
+6. Deploy, open `/dashboard`, and sign in.
+
+## Never
+
+- Never ask the owner to paste secrets into the conversation.
+- Never widen the Google scope beyond read-only Sheets.
+- Never add a service account or store sheet data server-side.
+- Never link the page from public navigation.
