@@ -7,9 +7,9 @@ Copy each block into the owner's project at the path in its heading, then adapt 
 ```ts
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
 // `setting(name)` returns one of the settings listed in SKILL.md, or "" when it isn't set.
-// Write it in src/lib/dash/settings.ts the way this project already reads its configuration
+// Write it in src/lib/dash/server-values.ts the way this project already reads its configuration
 // (step 2 of SKILL.md). This template doesn't read configuration itself.
-import { setting } from "./settings";
+import { setting } from "./server-values";
 
 /**
  * Private dashboard (/dashboard): configuration and encrypted cookies.
@@ -73,11 +73,11 @@ export function isAllowed(
   const e = email.trim().toLowerCase();
   if (config.allowedEmails.includes(e)) return true;
   const hd = (hostedDomain ?? "").trim().toLowerCase();
-  return !!hd && config.allowedDomains.includes(hd) && e.endsWith(`@${hd}`);
+  return !!hd && config.allowedDomains.includes(hd) && e.endsWith("@" + hd);
 }
 
 function key(secret: string): Buffer {
-  return createHash("sha256").update(`dash:${secret}`).digest();
+  return createHash("sha256").update("dash:" + secret).digest();
 }
 
 export function seal(secret: string, data: unknown): string {
@@ -143,7 +143,7 @@ const SHEETS_URL = "https://sheets.googleapis.com/v4/spreadsheets";
 const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/spreadsheets.readonly"];
 
 export function redirectUri(origin: string): string {
-  return `${origin}/api/dashboard/callback`;
+  return origin + "/api/dashboard/callback";
 }
 
 export function authUrl(config: DashConfig, origin: string, state: string, verifier: string): string {
@@ -166,7 +166,7 @@ export function authUrl(config: DashConfig, origin: string, state: string, verif
   // With one allowed Workspace domain, Google's account picker shows only that domain's accounts.
   // This is a convenience; the real check is isAllowed() in the callback.
   if (config.allowedDomains.length === 1) params.set("hd", config.allowedDomains[0]);
-  return `${AUTH_URL}?${params}`;
+  return AUTH_URL + "?" + params.toString();
 }
 
 type TokenResponse = {
@@ -219,7 +219,7 @@ export async function exchangeCode(
     // Only keep a plain OAuth error code, so nothing unexpected ends up in the logs.
     const googleError = json.error;
     const error =
-      typeof googleError === "string" && /^[a-z_]{1,64}$/.test(googleError) ? googleError : `http_${res.status}`;
+      typeof googleError === "string" && /^[a-z_]{1,64}$/.test(googleError) ? googleError : "http_" + res.status;
     return { ok: false, error };
   }
   return { ok: true, tokens: json };
@@ -277,8 +277,8 @@ export async function readRanges(
 ): Promise<{ ok: true; data: SheetRanges } | { ok: false; status: number }> {
   const params = new URLSearchParams({ valueRenderOption: "FORMATTED_VALUE" });
   ranges.forEach((r) => params.append("ranges", r));
-  const res = await fetch(`${SHEETS_URL}/${encodeURIComponent(sheetId)}/values:batchGet?${params}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+  const res = await fetch(SHEETS_URL + "/" + encodeURIComponent(sheetId) + "/values:batchGet?" + params.toString(), {
+    headers: { Authorization: "Bearer " + accessToken },
     cache: "no-store",
   });
   if (!res.ok) return { ok: false, status: res.status };
@@ -356,7 +356,7 @@ export async function GET(req: NextRequest) {
   const exchange = await exchangeCode(config, req.nextUrl.origin, code, saved.verifier);
   if (!exchange.ok) {
     // Google's error code only: never the code, tokens or secrets.
-    console.warn(`[dashboard] Google token exchange failed: ${exchange.error}`);
+    console.warn("[dashboard] Google token exchange failed: " + exchange.error);
     return back(req, "signin_failed");
   }
   const { tokens } = exchange;

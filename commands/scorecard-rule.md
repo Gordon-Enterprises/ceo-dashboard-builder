@@ -3,7 +3,7 @@ description: Add an approved rule to the scorecard's About tab (how a number is 
 argument-hint: "<rule> [approved by <name or role>]"
 ---
 
-Add this rule to the About tab of the executive scorecard: $ARGUMENTS
+Add this rule to the About tab of the executive scorecard: the details given with this command
 
 1. Find the scorecard and read its About and Metrics tabs.
 2. Restate the rule in one plain sentence that the refresh can follow without guessing. If it changes a metric's definition, name the metric.

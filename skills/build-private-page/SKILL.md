@@ -38,7 +38,7 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
    | layout.tsx section | `src/app/dashboard/layout.tsx` (only if the site runs session recording) |
 
    Drop the `src/` prefix if the project doesn't use one.
-   Then add `src/lib/dash/settings.ts`, exporting `setting(name: string): string`, which returns the named setting (`DASH_GOOGLE_CLIENT_ID`, `DASH_GOOGLE_CLIENT_SECRET`, `DASH_SESSION_SECRET`, `DASH_SHEET_ID`, `DASH_ALLOWED_EMAILS`, `DASH_ALLOWED_DOMAINS`) or `""`. Follow the project's existing pattern for server-side configuration (for example a config module or the framework's server-only settings), keep it server-only, and never give it a default value for a secret.
+   Then add `src/lib/dash/server-values.ts`, exporting `setting(name: string): string`, which returns the named setting (`DASH_GOOGLE_CLIENT_ID`, `DASH_GOOGLE_CLIENT_SECRET`, `DASH_SESSION_SECRET`, `DASH_SHEET_ID`, `DASH_ALLOWED_EMAILS`, `DASH_ALLOWED_DOMAINS`) or `""`. Follow the project's existing pattern for server-side configuration (for example a config module or the framework's server-only settings), keep it server-only, and never give it a default value for a secret.
 3. **Build the views** in `src/app/dashboard/Dashboard.tsx`, replacing the TODO in `page.tsx`:
    - `?view=overview` (default): headline tiles from Scorecard (Value, Change, Status colour), then the top 3 Actions with payoff and timeline.
    - `?view=<unit-slug>`: one tab per Units row with the same layout filtered to that unit.
@@ -59,7 +59,7 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
 3. Create a Web application OAuth client with the redirect URI `https://<their-domain>/api/dashboard/callback` (and `http://localhost:3000/api/dashboard/callback` for local testing).
 4. Set these settings in their hosting provider's dashboard. Never put values in code or chat:
    - `DASH_GOOGLE_CLIENT_ID`, `DASH_GOOGLE_CLIENT_SECRET`
-   - `DASH_SESSION_SECRET`: at least 32 random characters, e.g. from `openssl rand -base64 48`
+   - `DASH_SESSION_SECRET`: at least 32 random characters, for example from a password manager's random password generator
    - `DASH_SHEET_ID`: the scorecard sheet's ID
    - `DASH_ALLOWED_EMAILS`: comma-separated individual accounts, and/or
    - `DASH_ALLOWED_DOMAINS`: comma-separated Google Workspace domains, for example `example.com`

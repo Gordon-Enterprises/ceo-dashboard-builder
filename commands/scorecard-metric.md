@@ -3,7 +3,7 @@ description: Propose a new metric for the scorecard's Metrics catalog
 argument-hint: "<metric name and what it should measure>"
 ---
 
-Propose this metric for the executive scorecard's Metrics catalog: $ARGUMENTS
+Propose this metric for the executive scorecard's Metrics catalog: the details given with this command
 
 1. Read the scorecard's Metrics and About tabs, and check the metric isn't already there under another name.
 2. Draft every field: Metric, Definition, Unit and period, Owner, Source, Frequency, Target, Green at, Red at, Audiences.

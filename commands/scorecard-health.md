@@ -3,7 +3,7 @@ description: Check the scorecard's data health - stale sources, failing connecto
 argument-hint: "[sheet ID or link]"
 ---
 
-Check the health of the executive scorecard in $ARGUMENTS (find it in Google Drive if none was given). Read the Freshness, Connections and Run log tabs, and don't change anything. Report:
+Check the health of the executive scorecard in the sheet named with this command (find it in Google Drive if none was given). Read the Freshness, Connections and Run log tabs, and don't change anything. Report:
 
 - Any source that is stale, and since when.
 - Any connector at Red or Yellow, what's happening, how to fix it, and its expiry date.
