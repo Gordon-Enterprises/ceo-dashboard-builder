@@ -1,7 +1,7 @@
 {
   "name": "gordon-executive-dashboard",
   "displayName": "Executive Dashboard Builder",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A repeatable process for giving leadership one trusted view of the business: plan the rollout (sponsor, metric catalog with owners, sources, pilot, review rhythm, governance), build a Google Sheets scorecard that Claude refreshes on a schedule from your connected systems, write the weekly leadership review, and optionally publish a private page behind company sign-in.",
   "author": {
     "name": "Gordon Enterprises LLC",
