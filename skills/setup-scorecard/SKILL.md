@@ -7,6 +7,16 @@ description: Create an executive scorecard Google Sheet for any organization - S
 
 You are creating the data layer of a leadership dashboard: one Google Sheet that a scheduled Claude task refreshes. The tab names and column order become a contract that the refresh, the weekly review and any web page depend on, so get them right once.
 
+## Before you start: check that you can edit cells
+
+Setup needs two connectors: **Google Drive** to find files, and **Google Sheets** to read and write the scorecard. The Google Drive connector can create a file but can't add tabs or edit cells.
+
+Look through the tools available in this session, including any you have to search for or load, for one that sets cell values in an existing spreadsheet and one that adds tabs to it. Judge by what each tool says it does, because names can change. At the time of writing the Google Sheets connector calls them `update_values` and `update_spreadsheet`. Don't test by writing to a file.
+
+If either is missing, stop here. Don't create a spreadsheet, and don't offer a CSV, a document or any other file in its place. Tell the requester:
+
+> I can't set up the scorecard yet, because I have no tool that can edit cells in a Google Sheet. Add the **Google Sheets** connector in Claude's connector settings (Google Drive alone can't edit cells), then run the setup again. I haven't created anything.
+
 ## 1. Gather the inputs
 
 If a rollout plan from `plan-rollout` exists, use it. Otherwise ask, in one message, only what you can't find yourself:
@@ -22,7 +32,11 @@ For an organization with more than a handful of people or more than one team usi
 
 ## 2. Create the sheet
 
-Use the Google Drive connector to create a spreadsheet named "<Organization> Scorecard". Create these tabs in this order, with these exact headers in row 1:
+First use the Google Drive connector to look for a spreadsheet already named "<Organization> Scorecard". If there is one, ask the requester whether to finish setting up that one, and never clear or overwrite what's in it without their agreement.
+
+Otherwise create one blank Google Sheets spreadsheet with that name. If the Google Sheets connector has no tool that creates a file, create the blank file with the Google Drive connector. Note its ID: everything from here on goes into this one file. If a later step fails, fix it in the same file, or stop and say what's missing. Never create a second spreadsheet, because the ID would change.
+
+With the Google Sheets connector, create these tabs in this order (rename the blank file's first tab to Scorecard), with these exact headers in row 1:
 
 | Tab | Row 1 headers |
 | --- | --- |
@@ -35,6 +49,8 @@ Use the Google Drive connector to create a spreadsheet named "<Organization> Sco
 | Connections | Connection, Used for, Status, What's happening, Expires, How to fix, Fix link, Last checked |
 | Run log | Started, Finished, Result, Rows written, Problems |
 | About | Rule, Added, Approved by |
+
+Read the tab names and row 1 of every tab back with the Google Sheets connector, and correct any that differ from the table.
 
 Fill in:
 

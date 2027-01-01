@@ -42,7 +42,8 @@ After the pilot, the operating rhythm is: a daily refresh checked by the operato
 ## What you need
 
 - A paid Claude plan with connectors and scheduled tasks.
-- The Google Drive connector.
+- The Google Drive connector, to find the scorecard spreadsheet.
+- The Google Sheets connector, to read and write it. Google Drive alone isn't enough: it can find or create a file, but it can't edit cells. Setup and refresh check for this first and stop if it's missing.
 - Connectors for the systems that hold your metrics. Systems without one can feed the scorecard through an export they already make into a spreadsheet.
 - For `build-private-page` only: a Next.js (App Router) site, and a Google Cloud OAuth client (or your identity provider; see that skill).
 
@@ -65,7 +66,8 @@ After the pilot, the operating rhythm is: a daily refresh checked by the operato
 
 ## Troubleshooting
 
-- **The refresh didn't run:** open the scheduled task's last run. If it stopped to ask for permission, allow the Google Drive write tool and the read tools of your data connectors for that task.
+- **The refresh didn't run:** open the scheduled task's last run. If it stopped to ask for permission, allow the Google Sheets read and write tools and the read tools of your data connectors for that task.
+- **Setup or the refresh says it can't edit the scorecard:** add the Google Sheets connector in Claude's connector settings and, for a scheduled refresh, add it to the scheduled task too. Then run it again. Keep the same spreadsheet: a new one would have a different ID, so the scheduled task and the private page would no longer match it.
 - **A number looks wrong:** check its definition in Metrics, its row in Freshness ("Data as of") and the Run log's Problems column. Then ask the metric owner to approve a rule in About.
 - **A connector shows Red in Connections:** reconnect it in Claude's connector settings; the next refresh turns it green.
 - **Page sign-in says the account isn't allowed:** check `DASH_ALLOWED_EMAILS` or `DASH_ALLOWED_DOMAINS`, and that the account is a managed account of that Workspace domain.

@@ -5,7 +5,17 @@ description: Refresh an executive scorecard Google Sheet created by setup-scorec
 
 # Refresh the executive scorecard
 
-You need the scorecard's Google Sheet ID. If you weren't given it, look in Google Drive for a spreadsheet named "... Scorecard" with About and Metrics tabs and confirm it with the requester. In an unattended run, use the ID in the task prompt.
+You need the scorecard's Google Sheet ID. If you weren't given it, use the Google Drive connector to look for a spreadsheet named "... Scorecard" with About and Metrics tabs and confirm it with the requester. In an unattended run, use the ID in the task prompt.
+
+## Before you start: check that you can edit cells
+
+Google Drive only finds the file. Reading and writing it takes the **Google Sheets** connector. Look through the tools available in this session, including any you have to search for or load, for ones that read, set and append cell values in an existing spreadsheet. Judge by what each tool says it does, because names can change. At the time of writing the Google Sheets connector calls them `get_values`, `update_values` and `append_values`.
+
+If there is no tool that edits cells, or the first write (step 3) is refused, stop, even in an unattended run. Nothing can be recorded in the Run log, so end with this message instead:
+
+> The scorecard wasn't refreshed, because I have no tool that can edit cells in its Google Sheet. Add the **Google Sheets** connector in Claude's connector settings (Google Drive alone can't edit cells). If this is a scheduled task, add the connector to the task and allow its read and write tools. Then run the refresh again.
+
+Never create a replacement or a copy of the spreadsheet, for this or any other reason. Its ID would change, so the scheduled task and any private page would no longer match it.
 
 ## Procedure
 
