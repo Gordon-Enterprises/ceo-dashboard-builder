@@ -46,7 +46,9 @@ This adds `/dashboard` to the owner's Next.js (App Router, TypeScript) site. It 
    - `?view=metrics`: the Metrics tab as a glossary (definition, owner, source, target), so every reader sees what each number means.
    - `?view=health`: one row per Connections entry coloured by Status, with How to fix and Fix link.
    - Under every card, "Data as of" from Freshness.
-   - Read columns by header name, never by position; show "–" for missing values.
+   - Read columns by header name (ignoring spaces around it), never by position; show "–" for empty cells.
+   - Keep the notice in `page.tsx` that lists missing headers. A missing column must say so, not just show "–".
+   - Keep `HEADERS` in `page.tsx` the same as the tab table in the `setup-scorecard` skill. The page reads whole columns from it, so don't add row limits.
    - Server-rendered, mobile first, using the project's existing styling. Add a chart library only if the project has none.
 4. **Exclude `/dashboard`** from the sitemap, from `robots` allow rules, and from analytics or session recording.
 5. **Add unit tests** for the sheet parsing and for `isAllowed`, `seal` and `unseal` using the project's test runner.
