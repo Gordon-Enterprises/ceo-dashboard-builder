@@ -9,7 +9,7 @@ The review is how the dashboard enters the meeting. Keep it short enough to read
 
 ## Inputs
 
-- The scorecard sheet ID, and the period: the week (default) or month to review.
+- The scorecard sheet ID (if you weren't given it, find the file with the Google Drive connector and read it with the Google Sheets connector), and the period: the week (default) or month to review.
 - The audience from the rollout plan (for example the executive team or a board). If none is given, write for the executive team.
 - Where it goes: a document, an email draft, or a chat message, using a connector the organization already uses. If none is named, return the text in the conversation.
 

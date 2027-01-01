@@ -47,6 +47,7 @@ These rows become the Metrics tab created by `setup-scorecard`.
 For each source of truth, record: the system, its admin, the connector Claude will use, the access level needed (read-only wherever possible), and who must approve that access under the organization's IT or security policy.
 
 - Connect sources with the least access that answers the metrics. The refresh writes to one spreadsheet only.
+- The scorecard itself needs two connectors approved: Google Drive, to find the spreadsheet, and Google Sheets, to read and write it. Google Drive alone can't edit cells.
 - Use the connectors the organization has approved. If a system has no connector, use an export the system already produces into a spreadsheet or shared drive, or list it as a gap.
 - Note any data that is regulated or confidential (payroll, health, personal data). The scorecard holds totals only, never records about individual people or customers.
 - If the organization requires it, get IT or security sign-off on the connectors, the spreadsheet's sharing and the private page before the pilot.
