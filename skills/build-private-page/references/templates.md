@@ -402,7 +402,7 @@ export function POST(req: NextRequest) {
 ```tsx
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { accessTokenFromRefresh, readRanges } from "@/lib/dash/google";
+import { type SheetRanges, accessTokenFromRefresh, readRanges } from "@/lib/dash/google";
 import {
   SESSION_COOKIE,
   SESSION_MAX_AGE,
@@ -419,17 +419,45 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
-// The tabs the scorecard sheet promises (see the setup-scorecard skill). Read columns by header name.
-const RANGES = [
-  "Scorecard!A1:I200",
-  "Units!A1:L100",
-  "Metrics!A1:K200",
-  "Actions!A1:H30",
-  "Trends!A1:H5000",
-  "Freshness!A1:E50",
-  "Connections!A1:H50",
-  "Run log!A1:E400",
-];
+// The columns each tab promises. This must match the tab table in the setup-scorecard skill: same
+// names, same order. About is left out because no view shows it.
+const HEADERS: Record<string, string[]> = {
+  Scorecard: [
+    "Section", "Metric", "Value", "Last period", "Change", "Status", "Note", "What it measures", "Biggest-ROI fix",
+  ],
+  Units: [
+    "Unit", "Parent", "Revenue YTD", "Costs YTD", "Profit YTD", "Revenue 30d", "Key metric", "Key metric value",
+    "Status", "Next action", "Owner", "Basis",
+  ],
+  Metrics: [
+    "Metric", "Definition", "Unit and period", "Owner", "Source", "Frequency", "Target", "Green at", "Red at",
+    "Audiences", "Status",
+  ],
+  Actions: ["Rank", "Action", "Unit", "Expected payoff", "Timeline", "Effort", "Why", "Owner", "Status"],
+  Trends: ["Period", "Unit", "Category", "Metric", "Source system", "Value", "Source"],
+  Freshness: ["Key", "Source", "Data as of", "Checked", "Note"],
+  Connections: [
+    "Connection", "Used for", "Status", "What's happening", "Expires", "How to fix", "Fix link", "Last checked",
+  ],
+  "Run log": ["Started", "Finished", "Result", "Rows written", "Problems"],
+};
+
+// Whole columns, for example "Actions!A:I", so a tab that grows never loses its newest rows.
+// The last column comes from HEADERS (26 columns at most), so the two can't drift apart.
+const rangeFor = (tab: string) => tab + "!A:" + String.fromCharCode(64 + HEADERS[tab].length);
+const TABS = Object.keys(HEADERS);
+
+/** Rows of a tab, header row first. Read columns by header name, never by position. */
+const rowsOf = (data: SheetRanges, tab: string) => data[rangeFor(tab)] ?? [];
+
+/** One line per tab whose row 1 lacks a promised header, so a changed sheet doesn't just look empty. */
+function headerProblems(data: SheetRanges): string[] {
+  return TABS.flatMap((tab) => {
+    const found = (rowsOf(data, tab)[0] ?? []).map((h) => h.trim());
+    const missing = HEADERS[tab].filter((h) => !found.includes(h));
+    return missing.length ? [tab + ": " + missing.join(", ")] : [];
+  });
+}
 
 const ERRORS: Record<string, string> = {
   denied: "That Google account isn't allowed to view this page.",
@@ -477,7 +505,7 @@ export default async function DashboardPage({
   const accessToken = await accessTokenFromRefresh(config, session.refreshToken);
   if (!accessToken) return <SignIn error="session" />;
 
-  const result = await readRanges(accessToken, config.sheetId, RANGES);
+  const result = await readRanges(accessToken, config.sheetId, TABS.map(rangeFor));
   if (!result.ok) {
     return (
       <main className="p-10 text-center">
@@ -487,9 +515,34 @@ export default async function DashboardPage({
     );
   }
 
-  // TODO(build-private-page): render the views from result.data (Overview, one tab per line,
-  // Trends, Health), keyed by ?view=. Sign-out is a <form method="post" action="/api/dashboard/logout">.
-  return <pre>{JSON.stringify({ view, email: session.email, tabs: Object.keys(result.data) }, null, 2)}</pre>;
+  const problems = headerProblems(result.data);
+  return (
+    <>
+      {problems.length > 0 && (
+        <div role="alert" className="m-4 rounded-lg bg-red-50 text-red-800 text-sm px-4 py-3">
+          <p>
+            Some columns are missing from the scorecard sheet, so parts of this page are blank. Put these headers
+            back in row 1 of each tab, in their original order:
+          </p>
+          <ul className="list-disc pl-5">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {/* TODO(build-private-page): replace the block below with the views (Overview, one tab per unit, Trends,
+          Metrics, Health), keyed by ?view= and read with rowsOf(result.data, tab). Keep the notice above.
+          Sign-out is a <form method="post" action="/api/dashboard/logout">. */}
+      <pre>
+        {JSON.stringify(
+          { view, email: session.email, rows: TABS.map((tab) => [tab, rowsOf(result.data, tab).length]) },
+          null,
+          2,
+        )}
+      </pre>
+    </>
+  );
 }
 ```
 
